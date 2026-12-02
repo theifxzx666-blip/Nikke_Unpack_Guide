@@ -75,5 +75,6 @@ python -c "import UnityPy, zstandard, PIL, Crypto; print('ok')"   # 依赖自查
 | PC 端静态表「路径不存在、不可得」 | 客户端内确无文件，但 lobby API 给 `version` + `salt1/salt2`，pack 可拉可解；实测一份 153 快照解出 **654 张** | 已改 [docs/intl-pc/01-实测.md](docs/intl-pc/01-实测.md) §7、[容器-国际服.md](docs/common/容器-国际服.md)；两服总览见 [静态数据包-两服解包.md](docs/common/静态数据包-两服解包.md) |
 | 静态表「约 179 张」 | 179 是早期只解出部分表的数字；同一份 pack 内无版本后缀的当前表 **1,124 张** | 已改 02-catalog / 容器 / 01-实测 / 00-场景矩阵 四处 |
 | 静态表清单 = pack 里的全部表 | 清单只代表「已导出」。实测 1,124 张当前表里 645 张从未导出；补 `<X>Record_Raw` 的 `table` 映射后 175 张直接 0 残余 | 覆盖率与口径已写入 [docs/intl-pc/01-实测.md](docs/intl-pc/01-实测.md) §7 |
+| 名字走 `CharacterTable.id` → `Locale_Character.lss.[zh-CN]` 即可 | 国服 locale 有 53 个占位槽代号，名字从别的角色复制：`c909`/`c914` 互写反，`c930` 挂着 E.H. 而画面是白色动物 | 2026-12-03 改为以静态表的 `resource_id` + `name_localkey` 为绑定键，写明形态型编号不许被裸名覆盖、一模型多名字不猜；见 [静态数据包-两服解包.md](docs/common/静态数据包-两服解包.md) §4.4 |
 
 遇到新的不一致，追加到这张表，不要只改正文。
