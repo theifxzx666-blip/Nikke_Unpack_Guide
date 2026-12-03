@@ -27,6 +27,7 @@
 | 有 `com.shiftup.patch/` 七桶，`catalog.ndb` 头是 `NKDB` | 七桶形态 | [docs/intl-pc/](docs/intl-pc/README.md) 或 [docs/intl-android/](docs/intl-android/README.md) |
 | 有 `nikke_Data/runtime_data/cache` 或 `UnityCache/Shared` | 缓存形态 | [docs/cn-pc/](docs/cn-pc/README.md) 或 [docs/cn-android/](docs/cn-android/README.md) |
 | 要静态表 / 数值 / 概率（关卡、角色、卡池） | 静态包链路，不走客户端容器 | [docs/common/静态数据包-两服解包.md](docs/common/静态数据包-两服解包.md) |
+| 手上已有版本目录名 / 要抢版更首解 | 国际服 CDN 直拉，不需要设备 | [docs/common/版更抢跑.md](docs/common/版更抢跑.md) |
 | 都不像 | 停手核对安装目录 | 本文件「接手前必须知道的三条」第一条 |
 
 端侧判断很简单：资源在本地磁盘 → PC；要 `adb` → 安卓。服名只影响内容（键数、语种、资源是否下发），不影响算法。

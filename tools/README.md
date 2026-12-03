@@ -21,6 +21,16 @@
 
 不需要系统安装 sqlite 命令行。Python 标准库自带，版本随解释器走。
 
+## 脚本
+
+| 脚本 | 用途 | 额外依赖 |
+| :--- | :--- | :--- |
+| `nk.py` | 单一入口：`doctor` / `scan` / `locate` / `find` / `get` / `pull` / `batch` / `cnindex` / `cnget` / `export` | UnityPy、zstandard、Pillow、pycryptodome |
+| `get_si.py` | SI 立绘单件提取，自动找根、查键、改名落库 | 同上 |
+| `pull_version.py` | 版更直拉：给定版本目录名 → 7 桶 `catalog.ndb` → 解密 → 键表 → 键差集 → 按 key 抽 bundle | pycryptodome；zstandard（或 Python ≥3.14 自带的 `compression.zstd`） |
+
+`pull_version.py` 不碰设备、不需要 `store.cdb.idx`，只要网络。用法与实测数字见 [`docs/common/版更抢跑.md`](../docs/common/版更抢跑.md)。
+
 ## 安装
 
 ```bash

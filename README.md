@@ -133,6 +133,7 @@ Junction 无需管理员权限（2026-11-13 实测）。
 | [`docs/cn-pc/`](docs/cn-pc/README.md) | 国服 PC：清单至缓存的定位、明文缓存、NKAB 判据 |
 | [`docs/cn-android/`](docs/cn-android/README.md) | 国服安卓：UnityCache、明文 lss、与 PC 的差异 |
 | [`docs/common/`](docs/common/01-overview.md) | 六阶段、43 类键规律、落盘命名、工具契约、容器字节结构、取件算法 |
+| [`docs/common/版更抢跑.md`](docs/common/版更抢跑.md) | 版更当天：目录名从哪来、CDN 直拉 70 秒出全量 catalog、单期真实增量 845.7 MB、带宽与拉取范围两个决策点 |
 | [`docs/common/静态数据包-两服解包.md`](docs/common/静态数据包-两服解包.md) | 国服/国际服静态包：lobby 取信息、双层 AES、两服字段差异、概率表链路、**角色名绑定（`resource_id` + `name_localkey`，含 53 个占位槽的坑）**与边界 |
 | [`docs/09-资源类型最佳实践.md`](docs/09-资源类型最佳实践.md) | 按资源类型：适用场景、键判据、取件步骤、验收数字 |
 | [`docs/08-取件库客户端规格.md`](docs/08-取件库客户端规格.md) | 桌面客户端：选型、取件表数据模型、分期与实测问题；源码见 [`app/`](app/main.py) |
@@ -147,7 +148,7 @@ Junction 无需管理员权限（2026-11-13 实测）。
 | 格式变更 | 每个客户端版本应先行执行 `python tools/nk.py doctor ... --deep`；NKDB / CIDX / CBLB 的版本、长度、校验和任一项不符即直接报错，不会静默生成无效产物 |
 | 动态头像框 | 仅国服安卓可用：`icons-dynamic(hd)` 共 21 组、668 帧，原生 256²；国际服 `core` / `dp` 检索 `icons-dynamic` 为 0 命中。流程见 [`docs/cn-android/动态头像框-实测.md`](docs/cn-android/动态头像框-实测.md) |
 | 国服定位 | 清单与缓存路径之间不存在确定映射，必须建立对象名索引反查 |
-| 工具 | 子命令契约见 [`docs/common/04-tooling.md`](docs/common/04-tooling.md)。`tools/nk.py` 已实现 `doctor` / `scan` / `locate` / `find` / `get` / `pull` / `batch` / `cnindex` / `cnget` / `export`；`tools/get_si.py` 为单件提取 SI 立绘的便捷入口 |
+| 工具 | 子命令契约见 [`docs/common/04-tooling.md`](docs/common/04-tooling.md)。`tools/nk.py` 已实现 `doctor` / `scan` / `locate` / `find` / `get` / `pull` / `batch` / `cnindex` / `cnget` / `export`；`tools/get_si.py` 为单件提取 SI 立绘的便捷入口；`tools/pull_version.py` 为版更直拉入口（给定版本目录名，直接出 7 桶 catalog 与键表） |
 | 效率 | 批量较逐件快 16 倍（100 件约 52 倍），瓶颈分解与剩余优化项见 [`docs/05-效率实测.md`](docs/05-效率实测.md) |
 
 ## 7. 来源与致谢

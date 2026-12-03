@@ -189,6 +189,7 @@ PC 取不到 `versionName`/`versionCode`，用文件指纹：各桶 `catalog.ndb
 - 正则必须允许连字符：`^[a-z-]+\(`，否则 `icons-char-si(hd)` 会被并进 `icons-char`。
 - 基线必须同服同源，跨服混用会虚报新增。
 - 新增与消失都要能解释。判不出来源的 ID 标 `_未定名_c<ID>_<皮肤>`，不臆造译名。
+- **版更当天别等客户端下完**：目录名一到手就可以直接从 CDN 拉 catalog（不需要设备、不需要 `store.cdb.idx`），流程与实测数字见 [docs/common/版更抢跑.md](docs/common/版更抢跑.md)。chunk 按 md5 寻址，单期真实增量只有全量的百分之几（154 期：845.7 MB / 30.9 GB）。
 
 ## 文档地图
 
@@ -202,6 +203,7 @@ PC 取不到 `versionName`/`versionCode`，用文件指纹：各桶 `catalog.ndb
 | 国服 PC | [docs/cn-pc/README.md](docs/cn-pc/README.md) → [01-实测](docs/cn-pc/01-实测.md) |
 | 国服安卓 | [docs/cn-android/README.md](docs/cn-android/README.md) |
 | 静态包 / 数值 / 概率（国服+国际服） | [docs/common/静态数据包-两服解包.md](docs/common/静态数据包-两服解包.md) |
+| 版更当天怎么最快拿到全量键表 | [docs/common/版更抢跑.md](docs/common/版更抢跑.md) |
 | 容器字节结构 | [docs/common/容器-国际服.md](docs/common/容器-国际服.md) |
 | 取件算法 | [docs/common/取件-国际服.md](docs/common/取件-国际服.md) |
 | 43 类资源键规律 | [docs/common/02-catalog.md](docs/common/02-catalog.md) |
