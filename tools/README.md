@@ -27,6 +27,7 @@
 | :--- | :--- | :--- |
 | `nk.py` | 单一入口：`doctor` / `scan` / `locate` / `find` / `get` / `pull` / `batch` / `cnindex` / `cnget` / `export` | UnityPy、zstandard、Pillow、pycryptodome |
 | `get_si.py` | SI 立绘单件提取，自动找根、查键、改名落库 | 同上 |
+| `watch_version.py` | 版更当天盯 `files/bg-downloader/` 日志，抽出资源版本目录名（只读，`--pull` 可直接串起 `pull_version.py`） | 无（仅 adb） |
 | `pull_version.py` | 版更直拉：给定版本目录名 → 7 桶 `catalog.ndb` → 解密 → 键表 → 键差集 → 按 key 抽 bundle | pycryptodome；zstandard（或 Python ≥3.14 自带的 `compression.zstd`） |
 
 `pull_version.py` 不碰设备、不需要 `store.cdb.idx`，只要网络。用法与实测数字见 [`docs/common/版更抢跑.md`](../docs/common/版更抢跑.md)。
