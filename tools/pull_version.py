@@ -211,34 +211,33 @@ def diff_keys(new_dec: Path, old_dec: Path):
 
 
 # ------------------------------------------------------------------------- bundle
-def emit_bundle(root: str, out: Path, bucket: str, bver: str, key_sub: str) -> Path | None:
-    """按 key 子串取一个文件：逐 chunk Range → zstd 解压 → 拼成 UnityFS。"""
+def _open_index(out: Path, bucket: str):
+    """读一次 catalog.dec，返回 (pak 映射, key→file_id 查询器, 取 chunk 列表的函数)。"""
     dec = out / bucket / "catalog.dec"
     if not dec.exists():
-        print("      [!] missing %s, run a full pull first" % dec)
         return None
     db = sqlite3.connect(str(dec))
-    row = db.execute("select file_id, key from files_chunktype where key like ? limit 1",
-                     ("%" + key_sub + "%",)).fetchone()
-    if not row:
-        print("      [!] no key matched %r" % key_sub)
-        return None
-    file_id, full_key = row
     pak = dict(db.execute("select pak_id, pak_name from paks"))
-    rows = db.execute(
+    return db, pak
+
+
+def _chunks_of(db, file_id):
+    return db.execute(
         "select c.hash, c.original_size, c.compressed_size, c.pak_id, c.pak_offset "
         "from chunk_file_map m join chunks c on c.chunk_id = m.chunk_id "
         "where m.file_id = ? order by m.file_offset", (file_id,)).fetchall()
-    db.close()
 
+
+def _decoder():
     try:
         from compression import zstd as _zstd           # Python 3.14+
-        decomp = _zstd.decompress
+        return _zstd.decompress
     except ImportError:
         import zstandard
-        decomp = zstandard.ZstdDecompressor().decompress
+        return zstandard.ZstdDecompressor().decompress
 
-    blob = bytearray()
+
+def _fetch_file(root: str, bucket: str, bver: str, pak: dict, rows, decomp) -> bytes:
     urls = ["%s/%s/%s/chunk/%s" % (root, bucket, bver, pak[pak_id]) for (_h, _o, _c, pak_id, _p) in rows]
 
     def fetch(item):
@@ -251,20 +250,85 @@ def emit_bundle(root: str, out: Path, bucket: str, bver: str, key_sub: str) -> P
         except Exception:
             return data
 
-    # 分块并发，按序拼回；单连接只有 ~0.5MB/s，大 bundle 必须开并发
+    blob = bytearray()
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
         for part in ex.map(fetch, enumerate(rows)):
             blob += part
+    return bytes(blob)
+
+
+def emit_bundle(root: str, out: Path, bucket: str, bver: str, key_sub: str) -> Path | None:
+    """按 key 子串取一个文件（单件版，保留给手工排查用）。"""
+    got = _open_index(out, bucket)
+    if not got:
+        print("      [!] missing %s, run a full pull first" % (out / bucket / "catalog.dec"))
+        return None
+    db, pak = got
+    row = db.execute("select file_id, key from files_chunktype where key like ? limit 1",
+                     ("%" + key_sub + "%",)).fetchone()
+    if not row:
+        print("      [!] no key matched %r" % key_sub)
+        db.close()
+        return None
+    hits = db.execute("select count(*) from files_chunktype where key like ?",
+                      ("%" + key_sub + "%",)).fetchone()[0]
+    if hits > 1:
+        print("      [!] %r 命中 %d 个 bundle，取第一个；要精确请带上路径前缀" % (key_sub, hits))
+    file_id, full_key = row
+    rows = _chunks_of(db, file_id)
+    db.close()
+    reworked = _write_bundle(out, bucket, full_key, _fetch_file(root, bucket, bver, pak, rows, _decoder()), len(rows))
+    return reworked
+
+
+def _write_bundle(out: Path, bucket: str, full_key: str, blob: bytes, nchunks: int) -> Path:
     name = full_key.replace("/", "_")
     if not name.endswith(".bundle"):
         name += ".bundle"
     dst = out / bucket / name
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_bytes(bytes(blob))
-    magic = bytes(blob[:7])
+    dst.write_bytes(blob)
     print("      bundle: %s  %d chunks  %d bytes  magic=%s"
-          % (dst.name, len(rows), len(blob), magic))
+          % (dst.name, nchunks, len(blob), blob[:7]))
     return dst
+
+
+def emit_keys_file(root: str, out: Path, bucket: str, bver: str, keys_file: Path) -> int:
+    """批量版：一次进程内处理整份 key 清单，只解析一次 catalog。"""
+    got = _open_index(out, bucket)
+    if not got:
+        print("      [!] missing catalog.dec, run a full pull first")
+        return 0
+    db, pak = got
+    subs = [l.strip().lstrip("\ufeff") for l in
+            keys_file.read_text(encoding="utf-8-sig").splitlines()
+            if l.strip() and not l.strip().startswith("#")]
+    decomp = _decoder()
+    done, miss, dup = 0, [], 0
+    for sub in subs:
+        rows = db.execute("select file_id, key from files_chunktype where key like ?",
+                          ("%" + sub + "%",)).fetchall()
+        if not rows:
+            miss.append(sub)
+            continue
+        if len(rows) > 1:
+            dup += 1
+            print("      [!] %r matches %d bundles, taking the first (add a path prefix)" % (sub, len(rows)))
+        file_id, full_key = rows[0]
+        chunks = _chunks_of(db, file_id)
+        try:
+            blob = _fetch_file(root, bucket, bver, pak, chunks, decomp)
+        except Exception as e:  # noqa: BLE001
+            print("      [!] %s 失败: %s" % (sub, e))
+            continue
+        _write_bundle(out, bucket, full_key, blob, len(chunks))
+        done += 1
+    db.close()
+    print("\nbatch done: %d/%d ok, %d missed%s"
+          % (done, len(subs), len(miss), (", %d ambiguous" % dup) if dup else ""))
+    for m in miss[:10]:
+        print("      missed: %s" % m)
+    return done
 
 
 # --------------------------------------------------------------------------- main
@@ -280,6 +344,8 @@ def main() -> int:
     ap.add_argument("--list-only", action="store_true")
     ap.add_argument("--diff", default="", help="previous pull dir (or a catalog.dec) for key diff")
     ap.add_argument("--emit-key", default="", help="key substring, pull that one bundle")
+    ap.add_argument("--emit-keys-file", default="",
+                    help="key list file (one substring per line), batch pull in one process")
     ap.add_argument("--force", action="store_true", help="re-download catalogs even if decrypted")
     args = ap.parse_args()
 
@@ -356,6 +422,15 @@ def main() -> int:
         b = (args.bucket or ["core"])[0]
         print("[5/5] emit bundle: %s (%s)" % (args.emit_key, b))
         emit_bundle(root, out, b, versions[b], args.emit_key)
+
+    if args.emit_keys_file:
+        b = (args.bucket or ["core"])[0]
+        kf = Path(args.emit_keys_file)
+        if not kf.is_file():
+            print("[x] key list not found: %s" % kf)
+            return 2
+        print("[5/5] batch emit from %s (%s)" % (kf.name, b))
+        emit_keys_file(root, out, b, versions[b], kf)
 
     (out / "_summary.txt").write_text(
         "dir=%s platform=%s manifest=%s\n" % (vdir, args.platform, mname)
